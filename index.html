@@ -74,6 +74,19 @@ summary{cursor:pointer}
 .composer{flex:none}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;text-align:center}
 .grid4 b{font-size:16px;font-weight:800}
+.ent{background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.enthead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;cursor:pointer}
+.entname{font-weight:700;overflow-wrap:anywhere}
+.entsub{color:var(--mute);font-size:13px;margin-top:2px}
+.entk{font-weight:800;font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+.entk small{font-size:11px;font-weight:600;color:var(--mute)}
+.entbody{padding:0 12px 12px;border-top:1px solid var(--line)}
+.entbody .row button{flex:1;padding:10px 8px;font-size:14px}
+.ing{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+.ing span:last-child{color:var(--mute);white-space:nowrap}
+.pill{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--mute);font-size:11px;font-weight:700;vertical-align:1px}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;padding:9px;font-size:14px}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}.ringfg{transition:none}}
 </style>
 </head>
@@ -89,7 +102,7 @@ summary{cursor:pointer}
 <script>
 var $=function(s){return document.querySelector(s)}
 var KEY='deficit_v1'
-var VER=13
+var VER=14
 var S=(function(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}})()
 S.set=S.set||{key:'',model:'claude-sonnet-5-5',kcal:1700,kmin:1500,prot:100}
 S.meals=S.meals||{};S.wk=S.wk||{};S.wt=S.wt||[];S.chat=S.chat||[];S.ui=S.ui||{};S.inj=S.inj||{};S.steps=S.steps||{};S.fav=S.fav||[]
@@ -98,11 +111,11 @@ var pad=function(n){return String(n).padStart(2,'0')}
 var today=function(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 var fmt=function(n){return Number(n||0).toLocaleString('en-US')}
 var esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var tab='today',pending=null,busy='',errTxt='',draft='',recOpen=false,editW=false,editM=-1,vd=null
+var tab='today',pending=null,busy='',errTxt='',draft='',recOpen=false,editW=false,editM=-1,openE=-1,editF=-1,qaTab='fav',vd=null
 var SLOTS=['Breakfast','Lunch','Dinner','Snack']
 var guess=function(){var h=new Date().getHours();return h>=5&&h<10?0:h>=10&&h<15?1:h>=15&&h<21?2:3}
 var slot=SLOTS[guess()]
-var FOODSYS='You estimate calories and macros for foods, mostly Filipino and common store-bought items. Reply with JSON only, no markdown: {"items":[{"name":"","kcal":0,"protein":0,"carbs":0,"fat":0}],"note":""}. Split the meal into separate items when it has several foods. Use a normal serving size if the amount is not given. Rice is about 200 kcal per cup. note is one short tip or empty.'
+var FOODSYS='You estimate calories and macros for foods, mostly Filipino and common store-bought items. Reply with JSON only, no markdown: {"name":"","items":[{"name":"","kcal":0,"protein":0,"carbs":0,"fat":0}],"note":""}. name is one short name for everything the user ate, for example 3in1 coffee. When the user names a single packaged or mixed food such as a 3in1 coffee sachet, a sandwich or instant noodles, return it as ONE item and do not split it into ingredients. When the user lists several different foods, return each food as its own item. Use a normal serving size if the amount is not given. Rice is about 200 kcal per cup. note is one short tip or empty.'
 
 var EX=[['Warm-up march in place','3 min'],['Squats','3 x 12'],['Wall or knee push-ups','3 x 8-12'],['Reverse lunges','3 x 8 each leg'],['Slow mountain climbers','3 x 30 sec'],['Step jacks (no jumping)','3 x 40 sec'],['Plank','3 x 20-30 sec'],['Cool-down stretch','2 min']]
 var PLAN=['Walk 45 min','Workout','Walk 30 min','Rest day','Workout','Walk 30 min','Workout']
@@ -156,6 +169,7 @@ function est(content){
  return ask(content,FOODSYS).then(function(t){
   var j=JSON.parse(t.replace(/```json|```/g,'').trim())
   if(!j.items||!j.items.length){throw new Error('Could not read that. Try describing it differently.')}
+  j.name=j.name||j.items[0].name
   return j
  })
 }
@@ -176,13 +190,30 @@ function scan(inp){
  }).then(function(j){pending=j;busy='';draft=''}).catch(function(e){busy='';errTxt=e.message}).then(draw)
 }
 
-function addPending(){
+function cloneE(m,sl){
+ var e={n:m.n,k:m.k,p:m.p,c:m.c||0,f:m.f||0}
+ if(sl!==undefined){e.s=sl}
+ if(m.ing&&m.ing.length){e.ing=m.ing.map(function(x){return {n:x.n,k:x.k,p:x.p,c:x.c||0,f:x.f||0}})}
+ return e
+}
+function addPending(mode){
  if(!pending){return}
  var d=cur();S.meals[d]=S.meals[d]||[]
- pending.items.forEach(function(i){S.meals[d].push({n:i.name,k:Math.round(i.kcal)||0,p:Math.round(i.protein)||0,c:Math.round(i.carbs)||0,f:Math.round(i.fat)||0,s:slot})})
+ var its=pending.items.map(function(i){return {n:i.name,k:Math.round(i.kcal)||0,p:Math.round(i.protein)||0,c:Math.round(i.carbs)||0,f:Math.round(i.fat)||0}})
+ var nm=($('#pn')?$('#pn').value.trim():'')||pending.name||its[0].n
+ var fav=$('#pfav')&&$('#pfav').checked
+ if(mode==='sep'&&its.length>1){
+  its.forEach(function(x){S.meals[d].push({n:x.n,k:x.k,p:x.p,c:x.c,f:x.f,s:slot})})
+ }else{
+  var e={n:nm,k:0,p:0,c:0,f:0,s:slot}
+  its.forEach(function(x){e.k+=x.k;e.p+=x.p;e.c+=x.c;e.f+=x.f})
+  if(its.length>1){e.ing=its}
+  S.meals[d].push(e)
+  if(fav&&!isFav(e)){S.fav.push(cloneE(e))}
+ }
  pending=null;save();draw()
 }
-function delMeal(i){S.meals[cur()].splice(i,1);editM=-1;save();draw()}
+function delMeal(i){S.meals[cur()].splice(i,1);editM=-1;openE=-1;save();draw()}
 function setSlot(i){slot=SLOTS[i];draw()}
 function recent(){
  var seen={},out=[],ds=Object.keys(S.meals).sort().reverse()
@@ -195,7 +226,7 @@ function recent(){
 function reAdd(i){
  var m=recent()[i],d=cur()
  S.meals[d]=S.meals[d]||[]
- S.meals[d].push({n:m.n,k:m.k,p:m.p,c:m.c||0,f:m.f||0,s:slot});save();draw()
+ S.meals[d].push(cloneE(m,slot));save();draw()
 }
 
 function tick(i,on){
@@ -229,7 +260,18 @@ function restoreBackup(){
 
 function editForm(m,i){
  var opts=SLOTS.map(function(x){return '<option'+(x===(m.s||'Snack')?' selected':'')+'>'+x+'</option>'}).join('')
- return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><input id="en_n" value="'+esc(m.n)+'"><div class="row"><input id="en_k" type="number" inputmode="numeric" value="'+(m.k||0)+'" placeholder="kcal"><input id="en_p" type="number" inputmode="numeric" value="'+(m.p||0)+'" placeholder="protein"></div><div class="row"><input id="en_c" type="number" inputmode="numeric" value="'+(m.c||0)+'" placeholder="carbs"><input id="en_f" type="number" inputmode="numeric" value="'+(m.f||0)+'" placeholder="fat"></div><select id="en_s">'+opts+'</select><div class="row" style="margin-bottom:8px"><button class="sec" onclick="scaleForm(0.5)">&frac12;x</button><button class="sec" onclick="scaleForm(1.5)">1.5x</button><button class="sec" onclick="scaleForm(2)">2x</button></div><div class="row"><button class="full" onclick="saveM('+i+')">Save</button><button class="sec" onclick="editM=-1;draw()">Cancel</button></div></div>'
+ var ing=''
+ if(m.ing&&m.ing.length){ing='<div class="lab" style="margin:4px 0 2px">Ingredients</div>'+m.ing.map(function(x,j){return '<div class="ing"><span>'+esc(x.n)+'</span><span>'+fmt(x.k)+' kcal <button class="x" style="padding:0 6px" onclick="removeIng('+i+','+j+')">&times;</button></span></div>'}).join('')+'<div class="note" style="margin:6px 0 10px">Removing one updates the totals.</div>'}
+ return '<div class="ent"><div class="entbody" style="border:0;padding-top:12px"><input id="en_n" value="'+esc(m.n)+'"><div class="row"><input id="en_k" type="number" inputmode="numeric" value="'+(m.k||0)+'" placeholder="kcal"><input id="en_p" type="number" inputmode="numeric" value="'+(m.p||0)+'" placeholder="protein"></div><div class="row"><input id="en_c" type="number" inputmode="numeric" value="'+(m.c||0)+'" placeholder="carbs"><input id="en_f" type="number" inputmode="numeric" value="'+(m.f||0)+'" placeholder="fat"></div><select id="en_s">'+opts+'</select><div class="row" style="margin-bottom:8px"><button class="sec" onclick="scaleForm(0.5)">&frac12;x</button><button class="sec" onclick="scaleForm(1.5)">1.5x</button><button class="sec" onclick="scaleForm(2)">2x</button></div>'+ing+'<div class="row"><button class="full" onclick="saveM('+i+')">Save</button><button class="sec" onclick="editM=-1;openE=-1;draw()">Cancel</button></div></div></div>'
+}
+function removeIng(i,j){
+ var m=S.meals[cur()][i]
+ m.ing.splice(j,1)
+ if(!m.ing.length){S.meals[cur()].splice(i,1);editM=-1;save();draw();return}
+ m.k=0;m.p=0;m.c=0;m.f=0
+ m.ing.forEach(function(x){m.k+=x.k;m.p+=x.p;m.c+=x.c;m.f+=x.f})
+ if(m.ing.length<2){delete m.ing}
+ save();draw()
 }
 function startEditM(i){editM=i;draw()}
 function saveM(i){
@@ -240,7 +282,7 @@ function saveM(i){
  m.c=Math.round(+$('#en_c').value)||0
  m.f=Math.round(+$('#en_f').value)||0
  m.s=$('#en_s').value
- editM=-1;save();draw()
+ editM=-1;openE=-1;save();draw()
 }
 
 
@@ -290,12 +332,12 @@ function shiftDay(n){
  var k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
  if(k>today()){return}
  vd=k===today()?null:k
- editM=-1;pending=null;draw()
+ editM=-1;openE=-1;pending=null;draw()
 }
-function openDay(k){vd=k===today()?null:k;tab='today';editM=-1;draw();window.scrollTo(0,0)}
+function openDay(k){vd=k===today()?null:k;tab='today';editM=-1;openE=-1;draw();window.scrollTo(0,0)}
 function dayBar(title){
  var d=curDate(),past=!!vd
- return '<div class="row sp" style="margin-bottom:10px"><button class="sec" onclick="shiftDay(-1)">&#9664;</button><div style="text-align:center"><h1 style="margin:0">'+(title||DAYS[d.getDay()])+'</h1><div class="sub" style="margin:0">'+(title?DAYS[d.getDay()]+' ':'')+cur()+'</div></div><button class="sec" onclick="shiftDay(1)"'+(past?'':' disabled style="opacity:.35"')+'>&#9654;</button></div>'+(past?'<div class="card" style="border-color:var(--acc)"><b>Viewing a past day</b><div class="note" style="margin:4px 0 8px">Everything you log goes to '+cur()+'.</div><button class="full" onclick="vd=null;editM=-1;draw()">Back to today</button></div>':'')
+ return '<div class="row sp" style="margin-bottom:10px"><button class="sec" onclick="shiftDay(-1)">&#9664;</button><div style="text-align:center"><h1 style="margin:0">'+(title||DAYS[d.getDay()])+'</h1><div class="sub" style="margin:0">'+(title?DAYS[d.getDay()]+' ':'')+cur()+'</div></div><button class="sec" onclick="shiftDay(1)"'+(past?'':' disabled style="opacity:.35"')+'>&#9654;</button></div>'+(past?'<div class="card" style="border-color:var(--acc)"><b>Viewing a past day</b><div class="note" style="margin:4px 0 8px">Everything you log goes to '+cur()+'.</div><button class="full" onclick="vd=null;editM=-1;openE=-1;draw()">Back to today</button></div>':'')
 }
 function markInj(){S.inj[today()]=1;save();draw()}
 function injBanner(){
@@ -407,24 +449,69 @@ function isFav(m){return S.fav.some(function(f){return f.n.toLowerCase()===m.n.t
 function toggleFav(i){
  var m=S.meals[cur()][i]
  if(isFav(m)){S.fav=S.fav.filter(function(f){return f.n.toLowerCase()!==m.n.toLowerCase()})}
- else{S.fav.push({n:m.n,k:m.k,p:m.p,c:m.c||0,f:m.f||0})}
+ else{S.fav.push(cloneE(m))}
  save();draw()
 }
 function favAdd(i){
- var f=S.fav[i],d=cur()
+ var d=cur()
  S.meals[d]=S.meals[d]||[]
- S.meals[d].push({n:f.n,k:f.k,p:f.p,c:f.c,f:f.f,s:slot});save();draw()
+ S.meals[d].push(cloneE(S.fav[i],slot));save();draw()
 }
 function delFav(i){S.fav.splice(i,1);save();draw()}
-function favCard(){
- if(!S.fav.length){return ''}
- var rows=S.fav.map(function(f,i){return '<div class="item" onclick="favAdd('+i+')"><div><b>'+esc(f.n)+'</b><br><span>'+fmt(f.k)+' kcal &middot; P '+f.p+'</span></div><div class="row"><b style="color:var(--acc)">+ '+slot+'</b><button class="x" onclick="event.stopPropagation();delFav('+i+')">&times;</button></div></div>'}).join('')
- return '<details class="card"'+(S.ui.fav?' open':'')+' ontoggle="S.ui.fav=this.open;save()"><summary><b>My foods</b><span class="note" style="float:right">'+S.fav.length+' saved</span></summary><div style="margin-top:8px">'+rows+'</div></details>'
+function togE(i){openE=openE===i?-1:i;draw()}
+function qaSet(t){qaTab=t;draw()}
+function editFavM(i){editF=i;draw()}
+function saveF(i){
+ var f=S.fav[i]
+ f.n=$('#ef_n').value.trim()||f.n
+ f.k=Math.round(+$('#ef_k').value)||0
+ f.p=Math.round(+$('#ef_p').value)||0
+ f.c=Math.round(+$('#ef_c').value)||0
+ f.f=Math.round(+$('#ef_f').value)||0
+ editF=-1;save();draw()
+}
+function favEditForm(f,i){
+ var ing=f.ing&&f.ing.length?'<div class="lab" style="margin:4px 0 2px">Ingredients</div>'+f.ing.map(function(x){return '<div class="ing"><span>'+esc(x.n)+'</span><span>'+fmt(x.k)+' kcal</span></div>'}).join('')+'<div style="height:10px"></div>':''
+ return '<div class="ent"><div class="entbody" style="border:0;padding-top:12px"><input id="ef_n" value="'+esc(f.n)+'"><div class="row"><input id="ef_k" type="number" inputmode="numeric" value="'+(f.k||0)+'" placeholder="kcal"><input id="ef_p" type="number" inputmode="numeric" value="'+(f.p||0)+'" placeholder="protein"></div><div class="row"><input id="ef_c" type="number" inputmode="numeric" value="'+(f.c||0)+'" placeholder="carbs"><input id="ef_f" type="number" inputmode="numeric" value="'+(f.f||0)+'" placeholder="fat"></div>'+ing+'<div class="row"><button class="full" onclick="saveF('+i+')">Save</button><button class="sec" onclick="editF=-1;draw()">Cancel</button></div></div></div>'
+}
+function quickCard(){
+ var favs=S.fav,rec=recent()
+ if(!favs.length&&!rec.length){return ''}
+ var tab=qaTab==='fav'&&!favs.length?'rec':qaTab==='rec'&&!rec.length?'fav':qaTab
+ var pill=function(m){return m.ing&&m.ing.length?'<span class="pill">'+m.ing.length+' items</span>':''}
+ var rows
+ if(tab==='fav'){
+  rows=favs.map(function(f,i){
+   if(i===editF){return favEditForm(f,i)}
+   return '<div class="ent"><div class="enthead" onclick="favAdd('+i+')"><div style="min-width:0"><div class="entname">'+esc(f.n)+pill(f)+'</div><div class="entsub">'+fmt(f.k)+' kcal &middot; P '+f.p+'</div></div><div class="entk" style="color:var(--acc);font-size:15px">+ '+slot+'</div></div><div class="row" style="padding:0 12px 10px"><button class="sec" style="flex:1;padding:8px;font-size:13px" onclick="editFavM('+i+')">Edit / rename</button><button class="sec" style="flex:1;padding:8px;font-size:13px" onclick="delFav('+i+')">Remove</button></div></div>'
+  }).join('')
+ }else{
+  rows=rec.map(function(m,i){
+   return '<div class="ent"><div class="enthead" onclick="reAdd('+i+')"><div style="min-width:0"><div class="entname">'+esc(m.n)+pill(m)+'</div><div class="entsub">'+fmt(m.k)+' kcal &middot; P '+m.p+'</div></div><div class="entk" style="color:var(--acc);font-size:15px">+ '+slot+'</div></div></div>'
+  }).join('')
+ }
+ return '<details class="card"'+(S.ui.qa?' open':'')+' ontoggle="S.ui.qa=this.open;save()"><summary><b>Quick add</b><span class="note" style="float:right">to '+slot+'</span></summary><div style="margin-top:10px"><div class="seg"><button class="'+(tab==='fav'?'':'sec')+'" onclick="qaSet(\'fav\')">My foods ('+favs.length+')</button><button class="'+(tab==='rec'?'':'sec')+'" onclick="qaSet(\'rec\')">Recent</button></div>'+rows+'</div></details>'
+}
+function entryCard(m,i){
+ if(i===editM){return editForm(m,i)}
+ var open=openE===i,ing=m.ing||[],body=''
+ if(open){
+  body='<div class="entbody">'+ing.map(function(x){return '<div class="ing"><span>'+esc(x.n)+'</span><span>'+fmt(x.k)+' kcal &middot; P '+x.p+'</span></div>'}).join('')+'<div class="row" style="margin-top:10px"><button class="sec" onclick="startEditM('+i+')">Edit</button><button class="sec" onclick="toggleFav('+i+')">'+(isFav(m)?'&#9733; Saved':'&#9734; Save')+'</button><button class="sec" onclick="delMeal('+i+')">Delete</button></div></div>'
+ }
+ return '<div class="ent"><div class="enthead" onclick="togE('+i+')"><div style="min-width:0"><div class="entname">'+esc(m.n)+(ing.length?'<span class="pill">'+ing.length+' items</span>':'')+'</div><div class="entsub">P '+m.p+' &middot; C '+(m.c||0)+' &middot; F '+(m.f||0)+'</div></div><div class="entk">'+fmt(m.k)+'<small> kcal</small></div></div>'+body+'</div>'
+}
+function pendCard(){
+ var its=pending.items,multi=its.length>1,tk=0
+ its.forEach(function(i){tk+=Math.round(i.kcal)||0})
+ return '<div class="card" id="pend"><div class="lab" style="margin-bottom:6px">AI estimate</div>'+its.map(function(i){return '<div class="ing"><span>'+esc(i.name)+'</span><span>'+fmt(Math.round(i.kcal))+' kcal &middot; P '+Math.round(i.protein)+'</span></div>'}).join('')+(pending.note?'<p class="note">'+esc(pending.note)+'</p>':'')+
+ '<label class="note" style="display:block;margin-top:10px">'+(multi?'Save as one food ('+fmt(tk)+' kcal total)':'Name')+'</label><input id="pn" value="'+esc(pending.name||'')+'">'+
+ '<label class="ck" style="padding:4px 0 10px"><input id="pfav" type="checkbox"><div>Save to My foods</div></label>'+
+ (multi?'<button class="full" onclick="addPending(\'one\')">Add as one to '+slot+'</button><div class="row" style="margin-top:8px"><button class="sec" style="flex:1" onclick="addPending(\'sep\')">Add separately</button><button class="sec" onclick="pending=null;draw()">Skip</button></div>':'<div class="row"><button class="full" onclick="addPending(\'one\')">Add to '+slot+'</button><button class="sec" onclick="pending=null;draw()">Skip</button></div>')+'</div>'
 }
 function copyPrev(){
  var d=curDate();d.setDate(d.getDate()-1)
  var src=S.meals[keyOf(d)]||[]
- S.meals[cur()]=src.map(function(m){return {n:m.n,k:m.k,p:m.p,c:m.c||0,f:m.f||0,s:m.s}})
+ S.meals[cur()]=src.map(function(m){return cloneE(m,m.s)})
  save();draw()
 }
 function emptyCard(){
@@ -579,7 +666,7 @@ function saveSet(){
 function sendCoach(){
  var el=$('#q'),q=el.value.trim()
  if(!q||busy){return}
- var t=totals(today()),ml=(S.meals[today()]||[]).map(function(m){return (m.s||'Snack')+': '+m.n+' ('+m.k+' kcal, P'+m.p+' C'+(m.c||0)+' F'+(m.f||0)+')'}).join('; '),last=S.wt.slice(-5).map(function(x){return x.d+': '+x.v+'kg'}).join(', ')
+ var t=totals(today()),ml=(S.meals[today()]||[]).map(function(m){return (m.s||'Snack')+': '+m.n+' ('+m.k+' kcal, P'+m.p+' C'+(m.c||0)+' F'+(m.f||0)+')'+(m.ing?' ['+m.ing.map(function(x){return x.n}).join(', ')+']':'')}).join('; '),last=S.wt.slice(-5).map(function(x){return x.d+': '+x.v+'kg'}).join(', ')
  var sys='You are a practical weight-loss coach for Nico, 34, male, 5\'5", works night shift 11PM-7AM Mon-Fri, does bodyweight workouts of 20-30 min. Eats rice with chicken, pork or beef, usually lunch and dinner. Daily range '+kmin()+'-'+S.set.kcal+' kcal (never below 1,400) and '+S.set.prot+' g protein. Today so far: '+t.k+' kcal, '+t.p+' g protein, '+t.c+' g carbs, '+t.f+' g fat. Foods today: '+(ml||'nothing yet')+'. Protein rule: target '+S.set.prot+' g, minimum acceptable on a bad day '+pmin()+' g. If he is between the minimum and the target, say it is okay for today and to aim for the target tomorrow; if below the minimum, help him fix it. Recent weights: '+(last||'none')+'. Workout today: '+(S.wk[today()]||[]).length+'/'+S.ex.length+' done. Walked '+(S.walk[today()]||0)+' min today. Plan: '+S.plan[new Date().getDay()]+'. Be short, specific, Taglish is fine. If asked to plan meals, use Filipino food. No medical diagnosis; for medication questions tell them to see a clinician.'+(S.set.med?' The user takes prescribed weight-loss medication under a doctor, so appetite may be low: encourage regular meals, protein first and steady water. Never give dosing advice.':'')
  var hist=S.chat.slice(-8).map(function(m){return {role:m.r,content:m.t}})
  S.chat.push({r:'user',t:q});el.value='';busy='Thinking...';errTxt='';draw()
@@ -588,36 +675,27 @@ function sendCoach(){
 function clearChat(){S.chat=[];save();draw()}
 
 function vToday(){
- var t=totals(),left=S.set.kcal-t.k,pk=Math.min(100,t.k/S.set.kcal*100),pp=Math.min(100,t.p/S.set.prot*100)
- var all=S.meals[cur()]||[]
+ var t=totals(),all=S.meals[cur()]||[]
  var diary=SLOTS.map(function(s){
   var rows='',sk=0,cnt=0
   all.forEach(function(m,i){
    if((m.s||'Snack')!==s){return}
    sk+=+m.k||0;cnt++
-   if(i===editM){rows+=editForm(m,i);return}
-   rows+='<div class="item"><div onclick="startEditM('+i+')" style="flex:1"><b>'+esc(m.n)+'</b><br><span>'+fmt(m.k)+' kcal &middot; P '+m.p+' &middot; C '+(m.c||0)+' &middot; F '+(m.f||0)+'</span></div><button class="x" onclick="toggleFav('+i+')">'+(isFav(m)?'&#9733;':'&#9734;')+'</button><button class="x" onclick="delMeal('+i+')">&times;</button></div>'
+   rows+=entryCard(m,i)
   })
   var op=S.ui[s]===undefined?s===slot:S.ui[s]
-  return '<details class="card"'+(op?' open':'')+' ontoggle="S.ui.'+s+'=this.open;save()"><summary><b>'+s+'</b><span class="note" style="float:right">'+fmt(sk)+' kcal'+(cnt?' &middot; '+cnt+' item'+(cnt>1?'s':''):'')+'</span></summary><div style="margin-top:8px">'+(rows||'<div class="note">Nothing yet.</div>')+'</div></details>'
+  return '<details class="card"'+(op?' open':'')+' ontoggle="S.ui.'+s+'=this.open;save()"><summary><b>'+s+'</b><span class="note" style="float:right">'+fmt(sk)+' kcal'+(cnt?' &middot; '+cnt+' item'+(cnt>1?'s':''):'')+'</span></summary><div style="margin-top:10px">'+(rows||'<div class="note">Nothing yet.</div>')+'</div></details>'
  }).join('')
  var chips=SLOTS.map(function(s,i){
   return '<button class="'+(s===slot?'':'sec')+'" style="padding:8px 12px;font-size:14px;margin:0 6px 8px 0" onclick="setSlot('+i+')">'+s+'</button>'
  }).join('')
- var pend=''
- if(pending){
-  pend='<div class="card" id="pend"><h2>AI estimate</h2>'+pending.items.map(function(i){return '<div class="item"><div><b>'+esc(i.name)+'</b><br><span>P '+Math.round(i.protein)+' &middot; C '+Math.round(i.carbs||0)+' &middot; F '+Math.round(i.fat||0)+'</span></div><b>'+fmt(Math.round(i.kcal))+' kcal</b></div>'}).join('')+(pending.note?'<p class="note">'+esc(pending.note)+'</p>':'')+'<div class="row"><button class="full" onclick="addPending()">Add to '+slot+'</button><button class="sec" onclick="pending=null;draw()">Skip</button></div></div>'
- }
- var rec=recent().map(function(m,i){
-  return '<div class="item" onclick="reAdd('+i+')"><div><b>'+esc(m.n)+'</b><br><span>'+fmt(m.k)+' kcal &middot; P '+m.p+'</span></div><b style="color:var(--acc)">+ '+slot+'</b></div>'
- }).join('')
  return dayBar()+injBanner()+weighBanner()+
- ringCard(t)+proteinCard(t)+nudgeCard()+
+ ringCard(t)+
  '<div class="card"><h2>Log food</h2><div>'+chips+'</div>'+
- '<div class="row"><input id="ft" value="'+esc(draft)+'" oninput="draft=this.value" onkeydown="if(event.key===\'Enter\')logText()" placeholder="e.g. 2 white bread, 1 fried egg" style="margin:0"><button onclick="logText()">Log</button></div>'+
+ '<div class="row"><input id="ft" value="'+esc(draft)+'" oninput="draft=this.value" onkeydown="if(event.key===\'Enter\')logText()" placeholder="e.g. 3in1 coffee, or 2 white bread" style="margin:0"><button onclick="logText()">Log</button></div>'+
  (busy?'<p><span class="spin"></span>'+busy+'</p>':'')+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+
- '<label class="btn sec full" style="margin-top:10px">Scan with camera<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this)"></label></div>'+pend+emptyCard()+diary+favCard()+medCard()+
- (rec?'<details class="card"'+(recOpen?' open':'')+' ontoggle="recOpen=this.open"><summary><b>Recent foods</b></summary><div style="margin-top:8px">'+rec+'</div></details>':'')
+ '<label class="btn sec full" style="margin-top:10px">Scan with camera<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this)"></label></div>'+
+ (pending?pendCard():'')+emptyCard()+diary+proteinCard(t)+nudgeCard()+quickCard()+medCard()
 }
 
 function weekWalk(){
