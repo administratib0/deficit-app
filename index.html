@@ -87,6 +87,12 @@ summary{cursor:pointer}
 .pill{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--mute);font-size:11px;font-weight:700;vertical-align:1px}
 .seg{display:flex;gap:6px;margin-bottom:10px}
 .seg button{flex:1;padding:9px;font-size:14px}
+.jump{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;display:flex;gap:6px;overflow-x:auto;margin:0 -14px 10px;padding:8px 14px;background:rgba(10,14,19,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.jump button{flex:none;padding:7px 14px;font-size:13px;border-radius:999px}
+#logbox,#meals,#prot,#quick{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 58px)}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;min-width:0}
+.mini b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;margin:4px 0 2px;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}.ringfg{transition:none}}
 </style>
 </head>
@@ -102,7 +108,7 @@ summary{cursor:pointer}
 <script>
 var $=function(s){return document.querySelector(s)}
 var KEY='deficit_v1'
-var VER=14
+var VER=15
 var S=(function(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}})()
 S.set=S.set||{key:'',model:'claude-sonnet-5-5',kcal:1700,kmin:1500,prot:100}
 S.meals=S.meals||{};S.wk=S.wk||{};S.wt=S.wt||[];S.chat=S.chat||[];S.ui=S.ui||{};S.inj=S.inj||{};S.steps=S.steps||{};S.fav=S.fav||[]
@@ -132,17 +138,26 @@ function totals(d){
  return {k:k,p:p,c:c,f:f,n:m.length}
 }
 
-function ask(content,sys,hist){
+var lastStop=''
+function ask(content,sys,hist,max){
  if(!S.set.key){return Promise.reject(new Error('Paste your API key in the Me tab first.'))}
  var msgs=(hist||[]).concat([{role:'user',content:content}])
+ var ctl=window.AbortController?new AbortController():null
+ var timer=ctl?setTimeout(function(){ctl.abort()},60000):0
  return fetch('https://api.anthropic.com/v1/messages',{
   method:'POST',
+  signal:ctl?ctl.signal:undefined,
   headers:{'content-type':'application/json','x-api-key':S.set.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-  body:JSON.stringify({model:S.set.model,max_tokens:1000,system:sys,messages:msgs})
- }).then(function(r){return r.json().then(function(j){
+  body:JSON.stringify({model:S.set.model,max_tokens:max||1000,system:sys,messages:msgs})
+ }).then(function(r){clearTimeout(timer);return r.json().then(function(j){
   if(!r.ok){throw new Error(j.error&&j.error.message||'Request failed')}
+  lastStop=j.stop_reason||''
   return j.content.filter(function(b){return b.type==='text'}).map(function(b){return b.text}).join('')
- })})
+ })}).catch(function(e){
+  clearTimeout(timer)
+  if(e&&e.name==='AbortError'){throw new Error('Took too long. Check your connection and try again.')}
+  throw e
+ })
 }
 
 function shrink(file){
@@ -370,6 +385,7 @@ function ringCard(t){
 }
 function nudges(){
  if(vd){return []}
+ if(sickActive()){return [{c:'var(--warn)',t:'Pahinga muna. Huwag munang pilitin ang calories o workout. Tubig at magaan na kain muna.'}]}
  var t=totals(),mx=S.set.kcal,mn=kmin(),h=new Date().getHours(),out=[]
  var kf=t.k/mx,pf=t.p/S.set.prot,dow=new Date().getDay()
  if(t.k>0&&t.k<mn&&h>=18){out.push({c:'var(--warn)',t:'Mababa pa ang kain mo ('+fmt(t.k)+' kcal). Kumain ng magaan na may protein para umabot sa '+fmt(mn)+'.'})}
@@ -490,7 +506,7 @@ function quickCard(){
    return '<div class="ent"><div class="enthead" onclick="reAdd('+i+')"><div style="min-width:0"><div class="entname">'+esc(m.n)+pill(m)+'</div><div class="entsub">'+fmt(m.k)+' kcal &middot; P '+m.p+'</div></div><div class="entk" style="color:var(--acc);font-size:15px">+ '+slot+'</div></div></div>'
   }).join('')
  }
- return '<details class="card"'+(S.ui.qa?' open':'')+' ontoggle="S.ui.qa=this.open;save()"><summary><b>Quick add</b><span class="note" style="float:right">to '+slot+'</span></summary><div style="margin-top:10px"><div class="seg"><button class="'+(tab==='fav'?'':'sec')+'" onclick="qaSet(\'fav\')">My foods ('+favs.length+')</button><button class="'+(tab==='rec'?'':'sec')+'" onclick="qaSet(\'rec\')">Recent</button></div>'+rows+'</div></details>'
+ return '<details class="card" id="quick"'+(S.ui.qa?' open':'')+' ontoggle="S.ui.qa=this.open;save()"><summary><b>Quick add</b><span class="note" style="float:right">to '+slot+'</span></summary><div style="margin-top:10px"><div class="seg"><button class="'+(tab==='fav'?'':'sec')+'" onclick="qaSet(\'fav\')">My foods ('+favs.length+')</button><button class="'+(tab==='rec'?'':'sec')+'" onclick="qaSet(\'rec\')">Recent</button></div>'+rows+'</div></details>'
 }
 function entryCard(m,i){
  if(i===editM){return editForm(m,i)}
@@ -563,7 +579,7 @@ function proteinCard(t){
   if(fav.length){sugg+='<div class="lab" style="margin-top:12px">Mula sa My foods</div><div class="chips">'+fav.map(function(x){return '<button class="sec" onclick="favAdd('+x.i+')">+ '+esc(x.f.n)+' &middot; '+x.f.p+' g</button>'}).join('')+'</div>'}
   sugg+='<div class="lab" style="margin-top:8px">Madaling protein</div><div class="chips">'+IDEAS.map(function(x,i){return '<button class="sec" onclick="ideaLog('+i+')">'+x[0]+'</button>'}).join('')+'</div>'
  }
- return '<div class="card"><div class="row sp"><h2 style="margin:0">Protein</h2><b style="color:'+ps.c+'">'+head+'</b></div><div class="bar"><i style="width:'+pp+'%;background:'+ps.c+'"></i></div><div class="note">'+fmt(t.p)+' of '+fmt(tg)+' g &middot; min '+fmt(pmin())+' g &middot; 25-35 g kada kain</div>'+(t.p>0?'<div class="statline" style="color:'+ps.c+';font-size:13px;margin-top:4px">'+esc(ps.t)+'</div>':'')+'<div class="grid4">'+per+'</div>'+sugg+'</div>'
+ return '<div class="card" id="prot"><div class="row sp"><h2 style="margin:0">Protein</h2><b style="color:'+ps.c+'">'+head+'</b></div><div class="bar"><i style="width:'+pp+'%;background:'+ps.c+'"></i></div><div class="note">'+fmt(t.p)+' of '+fmt(tg)+' g &middot; min '+fmt(pmin())+' g &middot; 25-35 g kada kain</div>'+(t.p>0?'<div class="statline" style="color:'+ps.c+';font-size:13px;margin-top:4px">'+esc(ps.t)+'</div>':'')+'<div class="grid4">'+per+'</div>'+sugg+'</div>'
 }
 function weekProtCard(){
  var days=protWeek(),tg=S.set.prot,top=Math.max(tg+20,Math.max.apply(null,days.map(function(x){return x.v})))
@@ -591,6 +607,7 @@ function planMin(txt){var m=/(\d+)\s*min/i.exec(txt||'');return m?+m[1]:0}
 function isWorkoutDay(i){return /workout/i.test(S.plan[i]||'')}
 function isWalkDay(i){return /walk/i.test(S.plan[i]||'')}
 function nextUp(){
+ if(sickActive()){return [{c:'var(--warn)',t:'Pahinga muna: may sakit ka. Walang workout o walk ngayon. Tubig at magaan na kain.'}]}
  var out=[],now=new Date(),dow=now.getDay(),t=today(),n=S.ex.length
  var inj=!!S.set.med&&(S.set.injDay==null?5:S.set.injDay)===dow
  var dnT=(S.wk[t]||[]).length,wlT=S.walk[t]||0
@@ -628,7 +645,7 @@ function nextUpCard(){
  return '<div class="card"><div class="lab" style="margin-bottom:6px">Next up</div>'+(n.length?n.map(function(x){return '<div class="tip"><i style="background:'+x.c+'"></i><span>'+esc(x.t)+'</span></div>'}).join(''):'<div class="note">Walang kailangang gawin ngayon.</div>')+'<button class="sec full" style="margin-top:8px" onclick="replan()">Ask Coach to replan my week</button></div>'
 }
 function replan(){
- if(busy){return}
+ if(busy){tab='coach';errTxt='Coach is still working. Wait a moment.';draw();return}
  var lines=[],d=new Date()
  for(var i=0;i<7;i++){
   var k=keyOf(d),dw=d.getDay()
@@ -637,8 +654,59 @@ function replan(){
  }
  var inj=S.set.med?' Avoid hard workouts the day after my injection day ('+DAYS[S.set.injDay==null?5:S.set.injDay]+').':''
  tab='coach';draw()
- $('#q').value='Replan my workouts and walking for the next 7 days based on what I did and missed. Keep rest days and 20-30 min bodyweight sessions.'+inj+' Last 7 days:\n'+lines.join('\n')
+ $('#q').value='Replan my workouts and walking for the next 7 days based on what I did and missed. Keep rest days and 20-30 min bodyweight sessions.'+inj+' Reply as a short 7-day list, one line per day. Last 7 days:\n'+lines.join('\n')
  sendCoach()
+}
+
+var qDraft=''
+var SICK=/\bdiarr?h?o?e?a?h?\b|\blbm\b|nagtatae|pagtatae|nasusuka|nagsusuka|\bsuka\b|nausea|vomit|lagnat|fever|sakit ng tiyan|sumasakit.{0,12}tiyan|masama.{0,10}pakiramdam|may sakit|\bsick\b|trangkaso|\bflu\b/i
+function setSick(txt){
+ var m=SICK.exec(txt),u=new Date()
+ u.setDate(u.getDate()+2)
+ S.status={text:m?m[0].toLowerCase():'sakit',d:today(),until:keyOf(u)}
+ save()
+}
+function sickActive(){return !!(S.status&&S.status.until>=today())}
+function clearSick(){S.status=null;save();draw()}
+function sickBanner(){
+ if(!sickActive()){return ''}
+ return '<div class="card" style="border-color:var(--warn)"><b>Pahinga mode</b><div class="note" style="margin:4px 0 8px">May sakit ka ('+esc(S.status.text)+'). Walang workout reminders hanggang '+S.status.until+'. Tubig at magaan na kain muna. Kung lampas 2 araw, may dugo, lagnat, o matinding sakit ng tiyan, magpatingin.'+(S.set.med?' Tanungin din ang doktor mo, baka side effect ng gamot.':'')+'</div><button class="sec full" onclick="clearSick()">Okay na ako</button></div>'
+}
+function cleanHist(arr){
+ var out=[]
+ arr.forEach(function(m){
+  var role=m.r==='user'?'user':'assistant'
+  if(out.length&&out[out.length-1].role===role){out[out.length-1].content+='\n'+m.t}
+  else{out.push({role:role,content:m.t})}
+ })
+ while(out.length&&out[0].role!=='user'){out.shift()}
+ return out
+}
+function continueCoach(){
+ var el=$('#q')
+ if(!el){return}
+ el.value='Continue from where you stopped.'
+ sendCoach()
+}
+function go(id){
+ var el=document.getElementById(id)
+ if(!el){return}
+ if(el.tagName==='DETAILS'){el.open=true}
+ if(el.scrollIntoView){el.scrollIntoView({behavior:'smooth',block:'start'})}
+}
+function jumpBar(){
+ var items=[['Log','logbox'],['Meals','meals'],['Protein','prot'],['Quick add','quick']]
+ return '<div class="jump">'+items.map(function(x){return '<button class="sec" onclick="go(\''+x[1]+'\')">'+x[0]+'</button>'}).join('')+'</div>'
+}
+function miniCards(t){
+ var ps=pstat(t.p),n=S.ex.length,done=(S.wk[cur()]||[]).length,dow=curDate().getDay()
+ var wv=isWorkoutDay(dow)?done+'/'+n:(S.plan[dow]||'Rest'),ws=isWorkoutDay(dow)?'exercises done':'plan for the day'
+ var mins=S.walk[cur()]||0,st=S.steps[cur()]||0,lw=S.wt.length?S.wt[S.wt.length-1]:null
+ var to=function(tb){return 'tab=\''+tb+'\';draw();window.scrollTo(0,0)'}
+ return '<div class="minis"><div class="mini" onclick="go(\'prot\')"><div class="lab">Protein</div><b style="color:'+ps.c+'">'+fmt(t.p)+' g</b><span class="note">of '+fmt(S.set.prot)+' g</span></div>'+
+ '<div class="mini" onclick="'+to('workout')+'"><div class="lab">Workout</div><b>'+esc(wv)+'</b><span class="note">'+ws+'</span></div>'+
+ '<div class="mini" onclick="'+to('workout')+'"><div class="lab">Walk</div><b>'+mins+' min</b><span class="note">'+fmt(st)+' steps</span></div>'+
+ '<div class="mini" onclick="'+to('me')+'"><div class="lab">Weight</div><b>'+(lw?lw.v+' kg':'-')+'</b><span class="note">'+(lw?lw.d:'no log yet')+'</span></div></div>'
 }
 
 function logWeight(){
@@ -658,6 +726,7 @@ function saveSet(){
  S.wd=+$('#sw').value
  var sj=$('#sj');if(sj){S.set.injDay=+sj.value}
  S.set.med=$('#sm2').checked
+ S.set.notes=$('#sno').value.trim()
  S.set.prot=+$('#sp').value||100
  S.set.pmin=+$('#sy').value||Math.round(S.set.prot*0.7)
  save();errTxt='Saved.';draw()
@@ -665,12 +734,17 @@ function saveSet(){
 
 function sendCoach(){
  var el=$('#q'),q=el.value.trim()
- if(!q||busy){return}
+ if(!q){return}
+ if(busy){errTxt='Coach is still working. Wait a moment.';draw();return}
+ if(SICK.test(q)){setSick(q)}
  var t=totals(today()),ml=(S.meals[today()]||[]).map(function(m){return (m.s||'Snack')+': '+m.n+' ('+m.k+' kcal, P'+m.p+' C'+(m.c||0)+' F'+(m.f||0)+')'+(m.ing?' ['+m.ing.map(function(x){return x.n}).join(', ')+']':'')}).join('; '),last=S.wt.slice(-5).map(function(x){return x.d+': '+x.v+'kg'}).join(', ')
- var sys='You are a practical weight-loss coach for Nico, 34, male, 5\'5", works night shift 11PM-7AM Mon-Fri, does bodyweight workouts of 20-30 min. Eats rice with chicken, pork or beef, usually lunch and dinner. Daily range '+kmin()+'-'+S.set.kcal+' kcal (never below 1,400) and '+S.set.prot+' g protein. Today so far: '+t.k+' kcal, '+t.p+' g protein, '+t.c+' g carbs, '+t.f+' g fat. Foods today: '+(ml||'nothing yet')+'. Protein rule: target '+S.set.prot+' g, minimum acceptable on a bad day '+pmin()+' g. If he is between the minimum and the target, say it is okay for today and to aim for the target tomorrow; if below the minimum, help him fix it. Recent weights: '+(last||'none')+'. Workout today: '+(S.wk[today()]||[]).length+'/'+S.ex.length+' done. Walked '+(S.walk[today()]||0)+' min today. Plan: '+S.plan[new Date().getDay()]+'. Be short, specific, Taglish is fine. If asked to plan meals, use Filipino food. No medical diagnosis; for medication questions tell them to see a clinician.'+(S.set.med?' The user takes prescribed weight-loss medication under a doctor, so appetite may be low: encourage regular meals, protein first and steady water. Never give dosing advice.':'')
- var hist=S.chat.slice(-8).map(function(m){return {role:m.r,content:m.t}})
- S.chat.push({r:'user',t:q});el.value='';busy='Thinking...';errTxt='';draw()
- ask(q,sys,hist).then(function(a){S.chat.push({r:'assistant',t:a});save()}).catch(function(e){errTxt=e.message;S.chat.pop()}).then(function(){busy='';draw()})
+ var sys='You are a practical weight-loss coach for Nico, 34, male, 5\'5", works night shift 11PM-7AM Mon-Fri, does bodyweight workouts of 20-30 min. Eats rice with chicken, pork or beef, usually lunch and dinner. Daily range '+kmin()+'-'+S.set.kcal+' kcal (never below 1,400) and '+S.set.prot+' g protein. Today so far: '+t.k+' kcal, '+t.p+' g protein, '+t.c+' g carbs, '+t.f+' g fat. Foods today: '+(ml||'nothing yet')+'. Protein rule: target '+S.set.prot+' g, minimum acceptable on a bad day '+pmin()+' g. If he is between the minimum and the target, say it is okay for today and to aim for the target tomorrow; if below the minimum, help him fix it. Recent weights: '+(last||'none')+'. Workout today: '+(S.wk[today()]||[]).length+'/'+S.ex.length+' done. Walked '+(S.walk[today()]||0)+' min today. Plan: '+S.plan[new Date().getDay()]+'. Be short and specific, under about 200 words unless he asks for a full plan. Taglish is fine. Remember what he tells you earlier in this chat, such as being sick, and keep it in mind. If asked to plan meals, use Filipino food. No medical diagnosis; for medication questions tell them to see a clinician.'+(S.set.med?' The user takes prescribed weight-loss medication under a doctor, so appetite may be low: encourage regular meals, protein first and steady water. Never give dosing advice.':'')
+ if(sickActive()){sys+=' IMPORTANT: He is currently sick ('+S.status.text+'). Do NOT tell him to work out or walk. Advise rest, fluids, small bland meals, and when to see a doctor (more than 2 days, blood, fever, severe pain, signs of dehydration).'+(S.set.med?' He takes prescribed weight-loss medication, so stomach side effects are possible: tell him to ask his doctor.':'')}
+ if(S.set.notes){sys+=' Notes he saved about himself: '+S.set.notes}
+ var hist=cleanHist(S.chat.slice(-20)),q2=q
+ if(hist.length&&hist[hist.length-1].role==='user'){q2=hist.pop().content+'\n'+q}
+ S.chat.push({r:'user',t:q});el.value='';qDraft='';busy='Thinking...';errTxt='';draw()
+ ask(q2,sys,hist,2000).then(function(a){S.chat.push({r:'assistant',t:a,cut:lastStop==='max_tokens'});save()}).catch(function(e){errTxt=e.message;S.chat.pop();qDraft=q}).then(function(){busy='';draw()})
 }
 function clearChat(){S.chat=[];save();draw()}
 
@@ -689,13 +763,13 @@ function vToday(){
  var chips=SLOTS.map(function(s,i){
   return '<button class="'+(s===slot?'':'sec')+'" style="padding:8px 12px;font-size:14px;margin:0 6px 8px 0" onclick="setSlot('+i+')">'+s+'</button>'
  }).join('')
- return dayBar()+injBanner()+weighBanner()+
- ringCard(t)+
- '<div class="card"><h2>Log food</h2><div>'+chips+'</div>'+
+ return dayBar()+jumpBar()+injBanner()+weighBanner()+sickBanner()+
+ ringCard(t)+miniCards(t)+
+ '<div class="card" id="logbox"><h2>Log food</h2><div>'+chips+'</div>'+
  '<div class="row"><input id="ft" value="'+esc(draft)+'" oninput="draft=this.value" onkeydown="if(event.key===\'Enter\')logText()" placeholder="e.g. 3in1 coffee, or 2 white bread" style="margin:0"><button onclick="logText()">Log</button></div>'+
  (busy?'<p><span class="spin"></span>'+busy+'</p>':'')+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+
  '<label class="btn sec full" style="margin-top:10px">Scan with camera<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this)"></label></div>'+
- (pending?pendCard():'')+emptyCard()+diary+proteinCard(t)+nudgeCard()+quickCard()+medCard()
+ (pending?pendCard():'')+emptyCard()+'<div id="meals">'+diary+'</div>'+proteinCard(t)+nudgeCard()+quickCard()+medCard()
 }
 
 function weekWalk(){
@@ -748,7 +822,7 @@ function vWork(){
   if(editW){return '<div class="item"><b style="min-width:96px">'+DAYS[i]+'</b><input id="pl'+i+'" value="'+esc(p)+'" style="margin:0"></div>'}
   return '<div class="item"><b'+(i===dow?' style="color:var(--acc)"':'')+'>'+DAYS[i]+'</b><span>'+esc(p)+'</span></div>'
  }).join('')
- return dayBar('Workout')+'<div class="sub">Plan: '+esc(S.plan[dow])+' &middot; streak '+streak()+' day'+(streak()===1?'':'s')+'</div>'+
+ return dayBar('Workout')+sickBanner()+'<div class="sub">Plan: '+esc(S.plan[dow])+' &middot; streak '+streak()+' day'+(streak()===1?'':'s')+'</div>'+
  nextUpCard()+
  '<div class="card"><div class="row sp"><h2>Routine</h2><button class="sec" style="padding:6px 14px" onclick="'+(editW?'saveEdits()':'toggleEdit()')+'">'+(editW?'Save':'Edit')+'</button></div>'+list+(editW?'':'<p class="note">'+done.length+' of '+S.ex.length+' done. Rest 30 seconds between sets. Go at a pace where you can still talk.</p>')+'</div>'+
  walkCard()+
@@ -765,13 +839,13 @@ function scrollChat(){
  if(last&&last.classList.contains('a')){c.scrollTop=last.offsetTop-6}else{c.scrollTop=c.scrollHeight}
 }
 function vCoach(){
- var msgs=S.chat.map(function(m){return '<div class="msg '+(m.r==='user'?'u':'a')+'">'+(m.r==='user'?esc(m.t):fmtMsg(m.t))+'</div>'}).join('')
+ var msgs=S.chat.map(function(m,i){return '<div class="msg '+(m.r==='user'?'u':'a')+'">'+(m.r==='user'?esc(m.t):fmtMsg(m.t))+(m.cut&&i===S.chat.length-1?'<div style="margin-top:8px"><button class="sec" style="padding:8px 14px;font-size:14px" onclick="continueCoach()">Continue</button></div>':'')+'</div>'}).join('')
  var sug=['Plan my meals for tomorrow','Am I on track today?','Craving matamis, what do I do?']
  return '<div class="coach"><h1>Coach</h1><div class="sub" style="margin-bottom:8px">Knows your target, today\'s food and weight log.</div>'+
  '<div class="chat" id="chat">'+(msgs||'<div class="card note">Ask anything: meal plans, cravings, what to eat after shift, workout swaps.</div>')+
  (busy?'<p><span class="spin"></span>'+busy+'</p>':'')+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+'</div>'+
  '<div class="chips">'+sug.map(function(x){return '<button class="sec" onclick="document.getElementById(\'q\').value=this.textContent">'+x+'</button>'}).join('')+'</div>'+
- '<div class="composer"><textarea id="q" rows="2" placeholder="Message your coach" style="margin-bottom:8px"></textarea><div class="row"><button class="full" onclick="sendCoach()">Send</button><button class="sec" onclick="clearChat()">Clear</button></div></div></div>'
+ '<div class="composer"><textarea id="q" rows="2" placeholder="Message your coach" style="margin-bottom:8px" oninput="qDraft=this.value">'+esc(qDraft)+'</textarea><div class="row"><button class="full" onclick="sendCoach()">Send</button><button class="sec" onclick="clearChat()">Clear</button></div></div></div>'
 }
 
 function vMe(){
@@ -782,6 +856,7 @@ function vMe(){
  '<label class="ck" style="padding:6px 0 12px"><input id="sm2" type="checkbox" '+(S.set.med?'checked':'')+'><div>I take prescribed weight-loss medication<span>Shows reminders and tells the Coach. Ask your doctor for your own targets.</span></div></label>'+
  (S.set.med?'<label class="note">Injection day</label><select id="sj">'+DAYS.map(function(d,i){return '<option value="'+i+'"'+(i===(S.set.injDay==null?5:S.set.injDay)?' selected':'')+'>'+d+'</option>'}).join('')+'</select>':'')+
  '<label class="note">Weigh-in day</label><select id="sw">'+DAYS.map(function(d,i){return '<option value="'+i+'"'+(i===S.wd?' selected':'')+'>'+d+'</option>'}).join('')+'</select>'+
+ '<label class="note">Notes for Coach (it remembers these)</label><textarea id="sno" rows="3" placeholder="e.g. allergic to shrimp, no gym access">'+esc(S.set.notes||'')+'</textarea>'+
  '<label class="note">Anthropic API key</label><input id="sk" type="password" value="'+esc(S.set.key)+'" placeholder="sk-ant-..."><label class="note">Model</label><input id="sm" value="'+esc(S.set.model)+'">'+
  '<button class="full" onclick="saveSet()">Save</button>'+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+'<p class="note">Your key stays on this phone only. Food photos go straight to Anthropic for the estimate.</p></div>'+
  '<div class="card"><h2>Backup</h2><button class="sec full" onclick="copyBackup()">Copy my data</button><textarea id="bk" rows="3" placeholder="Paste backup here to restore" style="margin-top:8px"></textarea><button class="sec full" onclick="restoreBackup()">Restore from paste</button><p class="note">Includes your API key, so keep it private. Paste it into Notes.</p></div>'
