@@ -3,97 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0e13">
+<meta name="theme-color" content="#0b1118">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Deficit">
 <title>Deficit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a0e13;--card:#111821;--ink:#eaf1f8;--mute:#7d8fa3;--line:#1f2b38;--acc:#4cc9f0;--pro:#a78bfa;--ok:#34e08a;--warn:#ffc93c;--bad:#ff5d62;--low:#ff9142;color-scheme:dark}
+:root{--bg:#0b1118;--bg2:#101a24;--card:#141d28;--card2:#182433;--ink:#edf4fb;--mute:#91a3b8;--line:#223246;--line2:#2c4159;--acc:#57d6a5;--acc2:#8be7c5;--pro:#8aa2ff;--ok:#57d6a5;--warn:#ffcc66;--bad:#ff7b86;--low:#ff9b62;--soft:rgba(87,214,165,.12);--shadow:0 10px 30px rgba(0,0,0,.22);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 92px);max-width:560px;margin:0 auto}
-h1{font-size:28px;font-weight:800;margin:4px 0 2px;letter-spacing:-.03em}
-h2{font-size:16px;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
-.sub{color:var(--mute);font-size:14px;margin-bottom:14px}
-.lab{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:12px}
-.hero{text-align:center;padding:20px 14px 16px}
-.big{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1}
-.big small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:0;margin-left:5px}
-.ringwrap{position:relative;width:196px;margin:0 auto}
-.ring{width:196px;height:196px;display:block}
-.ringbg{fill:none;stroke:var(--line);stroke-width:11}
-.ringfg{fill:none;stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
-.ringtick{stroke:var(--ink);stroke-width:2.5;opacity:.75}
+html,body{margin:0;min-height:100%;background:radial-gradient(1000px 500px at 10% -10%,rgba(87,214,165,.16),transparent 55%),radial-gradient(800px 420px at 100% 0%,rgba(138,162,255,.12),transparent 55%),linear-gradient(180deg,var(--bg),#090e14 45%,#080c12);color:var(--ink);font:16px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);background-size:28px 28px;opacity:.35}
+main{position:relative;z-index:1;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 104px);max-width:640px;margin:0 auto}
+h1{font-size:32px;font-weight:800;margin:2px 0 4px;letter-spacing:-.04em;line-height:1.05}
+h2{font-size:17px;font-weight:750;margin:0 0 10px;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px;margin-bottom:16px}
+.lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9cb0c7;font-weight:700}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0)),var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 1px 0 rgba(255,255,255,.02),var(--shadow)}
+.hero{text-align:center;padding:22px 16px 16px;background:radial-gradient(220px 120px at 50% 0%,rgba(87,214,165,.14),transparent 75%),linear-gradient(180deg,#172333,#131d29);border-color:#2a3c52}
+.big{font-size:42px;font-weight:800;letter-spacing:-.05em;line-height:1}
+.big small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:0;margin-left:6px}
+.ringwrap{position:relative;width:204px;margin:4px auto 0}
+.ring{width:204px;height:204px;display:block;filter:drop-shadow(0 6px 18px rgba(87,214,165,.16))}
+.ringbg{fill:none;stroke:#243447;stroke-width:12}
+.ringfg{fill:none;stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.ringtick{stroke:#d8e8f8;stroke-width:2.5;opacity:.55}
 .ringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.rn{font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1}
-.statline{font-weight:700;font-size:14px;margin-top:10px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:left;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.grid3 b{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.rn{font-size:48px;font-weight:800;letter-spacing:-.06em;line-height:1}
+.statline{font-weight:700;font-size:14px;margin-top:12px;padding:7px 12px;border-radius:999px;display:inline-block;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:left;margin-top:18px;padding-top:14px;border-top:1px solid rgba(145,163,184,.18)}
+.grid3 b{font-size:19px;font-weight:800;letter-spacing:-.02em}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 4px}
-.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
-.bar.p i{background:var(--pro)}
-.row{display:flex;gap:8px;align-items:center}
+.bar{height:10px;background:#1a2634;border:1px solid #223245;border-radius:999px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#43c996,#8be7c5);border-radius:999px;transition:width .35s ease}
+.bar.p i{background:linear-gradient(90deg,#7d93ff,#a8b8ff)}
+.row{display:flex;gap:10px;align-items:center}
 .sp{justify-content:space-between}
-input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
-button,.btn{display:inline-block;border:0;border-radius:12px;padding:12px 16px;background:var(--acc);color:#04202b;font:inherit;font-weight:700;text-align:center}
-button.sec,.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input,select,textarea{width:100%;padding:13px 14px;border:1px solid #294055;border-radius:14px;background:#0f1721;color:var(--ink);font:inherit;margin-bottom:10px;transition:border-color .18s,box-shadow .18s,background .18s}
+input:hover,select:hover,textarea:hover{border-color:#365271}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(87,214,165,.35);outline-offset:0;border-color:var(--acc);box-shadow:0 0 0 4px rgba(87,214,165,.08)}
+button,.btn{display:inline-block;border:0;border-radius:14px;padding:12px 16px;background:linear-gradient(180deg,#67ddb0,#4fcb9a);color:#06251a;font:inherit;font-weight:800;text-align:center;cursor:pointer;transition:transform .08s,filter .18s,box-shadow .18s}
+button:hover,.btn:hover{filter:brightness(1.03)}
+button:active,.btn:active{transform:translateY(1px)}
+button.sec,.btn.sec{background:#121b26;color:var(--ink);border:1px solid #2a3c52;box-shadow:none}
+button.sec:hover,.btn.sec:hover{background:#172232;border-color:#3a5470}
 button.full,.btn.full{width:100%}
-button:disabled{opacity:.35}
+button:disabled{opacity:.4;cursor:not-allowed}
 .x{background:none;color:var(--mute);padding:4px 8px;font-size:20px;border:0}
-.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid rgba(145,163,184,.14);gap:10px}
 .item:last-child{border:0}
 .item b{font-weight:700}
-.item span{color:var(--mute);font-size:14px}
-.ck{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.item span{color:var(--mute);font-size:14px;text-align:right}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid rgba(145,163,184,.14)}
 .ck:last-child{border:0}
-.ck input{width:24px;height:24px;margin:0;accent-color:var(--acc)}
+.ck input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.ck div{font-weight:600}
 .ck.d div{text-decoration:line-through;color:var(--mute)}
-.ck span{display:block;color:var(--mute);font-size:13px}
-.tip{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px}
-.tip i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px}
-.msg{padding:10px 12px;border-radius:14px;margin-bottom:8px;white-space:pre-wrap;font-size:15px}
-.msg.u{background:var(--acc);color:#04202b;margin-left:30px;font-weight:600}
-.msg.a{background:var(--bg);border:1px solid var(--line);margin-right:20px}
-.err{color:var(--bad);font-size:14px;margin:6px 0}
-.note{color:var(--mute);font-size:13px}
-summary{cursor:pointer}
-#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(17,24,33,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-#nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;color:var(--mute);border-radius:0;padding:10px 2px 8px;font-size:11px;font-weight:600}
+.ck span{display:block;color:var(--mute);font-size:13px;font-weight:500;margin-top:2px}
+.tip{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:14px;line-height:1.45}
+.tip i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;box-shadow:0 0 0 4px rgba(255,255,255,.02)}
+.msg{padding:12px 14px;border-radius:16px;margin-bottom:10px;white-space:pre-wrap;font-size:15px;line-height:1.5}
+.msg.u{background:linear-gradient(180deg,#67ddb0,#52cf9f);color:#06251a;margin-left:34px;font-weight:600;box-shadow:0 8px 18px rgba(87,214,165,.12)}
+.msg.a{background:#0f1721;border:1px solid #26384d;margin-right:22px}
+.err,.notice{font-size:14px;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid transparent}
+.err{color:#ffd8dc;background:rgba(255,123,134,.1);border-color:rgba(255,123,134,.25)}
+.notice{color:#d7fff0;background:rgba(87,214,165,.1);border-color:rgba(87,214,165,.24)}
+.note{color:var(--mute);font-size:13px;line-height:1.45}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+#nav{position:fixed;left:10px;right:10px;bottom:10px;max-width:640px;margin:0 auto;display:flex;gap:6px;background:rgba(16,24,35,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid #27384d;border-radius:22px;padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px);box-shadow:0 14px 34px rgba(0,0,0,.32)}
+#nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;color:#8ea1b6;border-radius:16px;padding:10px 2px 8px;font-size:11px;font-weight:700;border:1px solid transparent}
 #nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#nav button.on{color:var(--acc)}
-.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r .7s linear infinite;vertical-align:-3px;margin-right:6px}
+#nav button.on{color:var(--acc2);background:rgba(87,214,165,.1);border-color:rgba(87,214,165,.22);box-shadow:inset 0 0 0 1px rgba(87,214,165,.06)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #2a3c52;border-top-color:var(--acc);border-radius:50%;animation:r .7s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes r{to{transform:rotate(360deg)}}
-.coach{display:flex;flex-direction:column;height:calc(100vh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
-.chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;padding-bottom:6px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;flex:none}
-.chips button{white-space:nowrap;flex:none;padding:8px 12px;font-size:14px}
-.composer{flex:none}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;text-align:center}
-.grid4 b{font-size:16px;font-weight:800}
-.ent{background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
-.enthead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;cursor:pointer}
+.coach{display:flex;flex-direction:column;height:calc(100vh - 132px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - 132px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;padding:4px 2px 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;flex:none}
+.chips button{white-space:nowrap;flex:none;padding:9px 13px;font-size:13px;border-radius:999px}
+.composer{flex:none;background:linear-gradient(180deg,rgba(20,29,40,.4),rgba(20,29,40,.95));padding-top:4px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;text-align:center}
+.grid4 b{font-size:17px;font-weight:800}
+.ent{background:#101924;border:1px solid #25374b;border-radius:16px;margin-bottom:10px;overflow:hidden}
+.enthead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;cursor:pointer}
 .entname{font-weight:700;overflow-wrap:anywhere}
-.entsub{color:var(--mute);font-size:13px;margin-top:2px}
-.entk{font-weight:800;font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+.entsub{color:var(--mute);font-size:13px;margin-top:3px}
+.entk{font-weight:800;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
 .entk small{font-size:11px;font-weight:600;color:var(--mute)}
-.entbody{padding:0 12px 12px;border-top:1px solid var(--line)}
+.entbody{padding:0 12px 12px;border-top:1px solid #223246;background:#0f1721}
 .entbody .row button{flex:1;padding:10px 8px;font-size:14px}
-.ing{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+.ing{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;font-size:14px;border-bottom:1px dashed #2a3c52}
 .ing span:last-child{color:var(--mute);white-space:nowrap}
-.pill{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--mute);font-size:11px;font-weight:700;vertical-align:1px}
-.seg{display:flex;gap:6px;margin-bottom:10px}
-.seg button{flex:1;padding:9px;font-size:14px}
-.jump{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;display:flex;gap:6px;overflow-x:auto;margin:0 -14px 10px;padding:8px 14px;background:rgba(10,14,19,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.jump button{flex:none;padding:7px 14px;font-size:13px;border-radius:999px}
-#logbox,#meals,#prot,#quick{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 58px)}
-.minis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.mini{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;min-width:0}
-.mini b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;margin:4px 0 2px;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}.ringfg{transition:none}}
+.pill{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(87,214,165,.12);color:#9ce8c9;border:1px solid rgba(87,214,165,.18);font-size:11px;font-weight:700;vertical-align:1px}
+.seg{display:flex;gap:8px;margin-bottom:12px}
+.seg button{flex:1;padding:10px;font-size:14px}
+.jump{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;display:flex;gap:8px;overflow-x:auto;margin:2px -16px 14px;padding:8px 16px;background:rgba(11,17,24,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid rgba(145,163,184,.08)}
+.jump button{flex:none;padding:8px 14px;font-size:13px;border-radius:999px}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.mini{background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0)),var(--card);border:1px solid #24364a;border-radius:18px;padding:14px;cursor:pointer;box-shadow:var(--shadow);transition:transform .1s,border-color .18s}
+.mini:hover{border-color:#35506b}
+.mini:active{transform:translateY(1px)}
+.mini .lab{margin-bottom:6px}
+.mini b{display:block;font-size:24px;line-height:1.1;letter-spacing:-.03em}
+.mini .note{display:block;margin-top:5px}
+.qk{display:flex;flex-wrap:wrap;gap:8px}
+.qk button{padding:9px 12px;font-size:14px}
+#logbox .row input{margin:0}
+details.card summary b{font-size:16px}
+details.card[open]{border-color:#2f4660}
+@media (max-width:420px){main{padding-left:14px;padding-right:14px}.grid3 b{font-size:17px}.mini b{font-size:22px}.rn{font-size:44px}h1{font-size:30px}}
 </style>
 </head>
 <body>
@@ -117,7 +137,7 @@ var pad=function(n){return String(n).padStart(2,'0')}
 var today=function(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 var fmt=function(n){return Number(n||0).toLocaleString('en-US')}
 var esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var tab='today',pending=null,busy='',errTxt='',draft='',recOpen=false,editW=false,editM=-1,openE=-1,editF=-1,qaTab='fav',vd=null
+var tab='today',pending=null,busy='',errTxt='',okTxt='',draft='',recOpen=false,editW=false,editM=-1,openE=-1,editF=-1,qaTab='fav',vd=null
 var SLOTS=['Breakfast','Lunch','Dinner','Snack']
 var guess=function(){var h=new Date().getHours();return h>=5&&h<10?0:h>=10&&h<15?1:h>=15&&h<21?2:3}
 var slot=SLOTS[guess()]
@@ -192,14 +212,14 @@ function est(content){
 function logText(){
  var q=draft.trim()
  if(!q||busy){return}
- busy='Working out calories...';errTxt='';pending=null;draw()
+ busy='Working out calories...';errTxt='';okTxt='';pending=null;draw()
  est(q).then(function(j){pending=j;busy='';draft=''}).catch(function(e){busy='';errTxt=e.message}).then(draw)
 }
 
 function scan(inp){
  var f=inp.files&&inp.files[0]
  if(!f){return}
- busy='Reading your plate...';errTxt='';pending=null;draw()
+ busy='Reading your plate...';errTxt='';okTxt='';pending=null;draw()
  shrink(f).then(function(b64){
   return est([{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:draft||'Estimate this meal.'}])
  }).then(function(j){pending=j;busy='';draft=''}).catch(function(e){busy='';errTxt=e.message}).then(draw)
@@ -264,13 +284,13 @@ function streak(){
 
 function copyBackup(){
  var t=JSON.stringify(S)
- if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){errTxt='Copied.';draw()}).catch(function(){errTxt='Copy failed.';draw()})}
+ if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){okTxt='Copied to clipboard.';errTxt='';draw()}).catch(function(){errTxt='Copy failed.';okTxt='';draw()})}
 }
 function restoreBackup(){
  try{
   var d=JSON.parse($('#bk').value)
   S=d;save();location.reload()
- }catch(e){errTxt='That is not a valid backup.';draw()}
+ }catch(e){errTxt='That is not a valid backup.';okTxt='';draw()}
 }
 
 function editForm(m,i){
@@ -644,8 +664,44 @@ function nextUpCard(){
  var n=nextUp()
  return '<div class="card"><div class="lab" style="margin-bottom:6px">Next up</div>'+(n.length?n.map(function(x){return '<div class="tip"><i style="background:'+x.c+'"></i><span>'+esc(x.t)+'</span></div>'}).join(''):'<div class="note">Walang kailangang gawin ngayon.</div>')+'<button class="sec full" style="margin-top:8px" onclick="replan()">Ask Coach to replan my week</button></div>'
 }
+function normalizePlanText(s){
+ s=s.replace(/[*_`#]/g,'').trim()
+ var main=s.split(/\s+[-â€“â€”]\s+(?=[A-Za-z(])/)[0].trim()
+ main=main.replace(/\s*\([^)]*\)\s*$/,'').trim()
+ var low=main.toLowerCase()
+ if(/\brest\b|\bpahinga\b|\brecovery day\b/.test(low)&&!/walk|lakad|workout/.test(low)) return 'Rest day'
+ if(/\bworkout\b|\bstrength\b|\bbodyweight\b|\bexercise\b|\bresistance\b/.test(low)) return 'Workout'
+ var wm=low.match(/(?:walk|lakad)\s*(?:for\s*)?(\d+)?\s*(?:min|minutes|mins)?/) || low.match(/(\d+)\s*(?:min|minutes|mins)\s*(?:walk|lakad)/)
+ if(/\bwalk\b|\blakad\b/.test(low)){var mins=wm&&wm[1]?+wm[1]:((low.match(/(\d+)/)||[])[1]?+low.match(/(\d+)/)[1]:30);return 'Walk '+mins+' min'}
+ if(/\bactive recovery\b|\brecovery\b/.test(low)){var n2=(low.match(/(\d+)/)||[])[1];return n2?('Walk '+n2+' min'):'Rest day'}
+ return null
+}
+function parseWeekPlan(text){
+ var map={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6,sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,linggo:0,lunes:1,martes:2,miyerkules:3,huwebes:4,biyernes:5,sabado:6}
+ var found={},lines=String(text||'').split(/\n/)
+ for(var i=0;i<lines.length;i++){
+  var line=lines[i].trim()
+  var m=line.match(/^(?:[-*â€¢]|\d+[.)])?\s*(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?|sat(?:urday)?|linggo|lunes|martes|miyerkules|huwebes|biyernes|sabado)\b\s*[:\-â€“â€”]?\s*(.+)$/i)
+  if(!m) continue
+  var plan=normalizePlanText(m[2].trim())
+  if(plan) found[map[m[1].toLowerCase()]]=plan
+ }
+ var keys=Object.keys(found)
+ if(keys.length<5) return null
+ var out=S.plan.slice()
+ keys.forEach(function(k){out[+k]=found[k]})
+ return out
+}
+function applyPlanFromCoach(text){
+ var plan=parseWeekPlan(text)
+ if(!plan) return false
+ var same=plan.length===S.plan.length&&plan.every(function(p,i){return p===S.plan[i]})
+ S.plan=plan
+ save()
+ return !same
+}
 function replan(){
- if(busy){tab='coach';errTxt='Coach is still working. Wait a moment.';draw();return}
+ if(busy){tab='coach';errTxt='Coach is still working. Wait a moment.';okTxt='';draw();return}
  var lines=[],d=new Date()
  for(var i=0;i<7;i++){
   var k=keyOf(d),dw=d.getDay()
@@ -654,7 +710,7 @@ function replan(){
  }
  var inj=S.set.med?' Avoid hard workouts the day after my injection day ('+DAYS[S.set.injDay==null?5:S.set.injDay]+').':''
  tab='coach';draw()
- $('#q').value='Replan my workouts and walking for the next 7 days based on what I did and missed. Keep rest days and 20-30 min bodyweight sessions.'+inj+' Reply as a short 7-day list, one line per day. Last 7 days:\n'+lines.join('\n')
+ $('#q').value='Replan my workouts and walking for the next 7 days based on what I did and missed. Keep rest days and 20-30 min bodyweight sessions.'+inj+' Reply as a short 7-day list, one line per day, starting Sunday. Use this exact format: Sunday: Walk 45 min / Workout / Rest day. Last 7 days:\n'+lines.join('\n')
  sendCoach()
 }
 
@@ -729,22 +785,30 @@ function saveSet(){
  S.set.notes=$('#sno').value.trim()
  S.set.prot=+$('#sp').value||100
  S.set.pmin=+$('#sy').value||Math.round(S.set.prot*0.7)
- save();errTxt='Saved.';draw()
+ save();okTxt='Settings saved.';errTxt='';draw()
 }
 
 function sendCoach(){
  var el=$('#q'),q=el.value.trim()
  if(!q){return}
- if(busy){errTxt='Coach is still working. Wait a moment.';draw();return}
+ if(busy){errTxt='Coach is still working. Wait a moment.';okTxt='';draw();return}
  if(SICK.test(q)){setSick(q)}
+ var wantsPlan=/\breplan|plan my (week|workout|workouts|walking|walk|exercise)|next 7 days|weekly plan\b/i.test(q)
  var t=totals(today()),ml=(S.meals[today()]||[]).map(function(m){return (m.s||'Snack')+': '+m.n+' ('+m.k+' kcal, P'+m.p+' C'+(m.c||0)+' F'+(m.f||0)+')'+(m.ing?' ['+m.ing.map(function(x){return x.n}).join(', ')+']':'')}).join('; '),last=S.wt.slice(-5).map(function(x){return x.d+': '+x.v+'kg'}).join(', ')
  var sys='You are a practical weight-loss coach for Nico, 34, male, 5\'5", works night shift 11PM-7AM Mon-Fri, does bodyweight workouts of 20-30 min. Eats rice with chicken, pork or beef, usually lunch and dinner. Daily range '+kmin()+'-'+S.set.kcal+' kcal (never below 1,400) and '+S.set.prot+' g protein. Today so far: '+t.k+' kcal, '+t.p+' g protein, '+t.c+' g carbs, '+t.f+' g fat. Foods today: '+(ml||'nothing yet')+'. Protein rule: target '+S.set.prot+' g, minimum acceptable on a bad day '+pmin()+' g. If he is between the minimum and the target, say it is okay for today and to aim for the target tomorrow; if below the minimum, help him fix it. Recent weights: '+(last||'none')+'. Workout today: '+(S.wk[today()]||[]).length+'/'+S.ex.length+' done. Walked '+(S.walk[today()]||0)+' min today. Plan: '+S.plan[new Date().getDay()]+'. Be short and specific, under about 200 words unless he asks for a full plan. Taglish is fine. Remember what he tells you earlier in this chat, such as being sick, and keep it in mind. If asked to plan meals, use Filipino food. No medical diagnosis; for medication questions tell them to see a clinician.'+(S.set.med?' The user takes prescribed weight-loss medication under a doctor, so appetite may be low: encourage regular meals, protein first and steady water. Never give dosing advice.':'')
  if(sickActive()){sys+=' IMPORTANT: He is currently sick ('+S.status.text+'). Do NOT tell him to work out or walk. Advise rest, fluids, small bland meals, and when to see a doctor (more than 2 days, blood, fever, severe pain, signs of dehydration).'+(S.set.med?' He takes prescribed weight-loss medication, so stomach side effects are possible: tell him to ask his doctor.':'')}
  if(S.set.notes){sys+=' Notes he saved about himself: '+S.set.notes}
+ if(wantsPlan){sys+=' When the user asks to replan workouts/walking, put a 7-day plan in this exact format so the app can sync it: one line per day, "Sunday: ...", "Monday: ...", through "Saturday: ...". Each day must be only one of: Walk NN min, Workout, or Rest day. Keep workouts to 20-30 min bodyweight. After the 7 lines you may add one short note.'}
  var hist=cleanHist(S.chat.slice(-20)),q2=q
  if(hist.length&&hist[hist.length-1].role==='user'){q2=hist.pop().content+'\n'+q}
- S.chat.push({r:'user',t:q});el.value='';qDraft='';busy='Thinking...';errTxt='';draw()
- ask(q2,sys,hist,2000).then(function(a){S.chat.push({r:'assistant',t:a,cut:lastStop==='max_tokens'});save()}).catch(function(e){errTxt=e.message;S.chat.pop();qDraft=q}).then(function(){busy='';draw()})
+ S.chat.push({r:'user',t:q});el.value='';qDraft='';busy='Thinking...';errTxt='';okTxt='';draw()
+ ask(q2,sys,hist,2000).then(function(a){
+  var synced=false
+  if(wantsPlan||/sunday:|monday:|tuesday:|wednesday:|thursday:|friday:|saturday:/i.test(a)){synced=applyPlanFromCoach(a)}
+  S.chat.push({r:'assistant',t:a,cut:lastStop==='max_tokens'})
+  if(synced){okTxt='Week plan synced to your Workout tab.';errTxt=''}
+  save()
+ }).catch(function(e){errTxt=e.message;okTxt='';S.chat.pop();qDraft=q}).then(function(){busy='';draw()})
 }
 function clearChat(){S.chat=[];save();draw()}
 
@@ -843,7 +907,7 @@ function vCoach(){
  var sug=['Plan my meals for tomorrow','Am I on track today?','Craving matamis, what do I do?']
  return '<div class="coach"><h1>Coach</h1><div class="sub" style="margin-bottom:8px">Knows your target, today\'s food and weight log.</div>'+
  '<div class="chat" id="chat">'+(msgs||'<div class="card note">Ask anything: meal plans, cravings, what to eat after shift, workout swaps.</div>')+
- (busy?'<p><span class="spin"></span>'+busy+'</p>':'')+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+'</div>'+
+ (busy?'<p><span class="spin"></span>'+busy+'</p>':'')+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+(okTxt?'<div class="notice">'+esc(okTxt)+'</div>':'')+'</div>'+
  '<div class="chips">'+sug.map(function(x){return '<button class="sec" onclick="document.getElementById(\'q\').value=this.textContent">'+x+'</button>'}).join('')+'</div>'+
  '<div class="composer"><textarea id="q" rows="2" placeholder="Message your coach" style="margin-bottom:8px" oninput="qDraft=this.value">'+esc(qDraft)+'</textarea><div class="row"><button class="full" onclick="sendCoach()">Send</button><button class="sec" onclick="clearChat()">Clear</button></div></div></div>'
 }
@@ -858,7 +922,7 @@ function vMe(){
  '<label class="note">Weigh-in day</label><select id="sw">'+DAYS.map(function(d,i){return '<option value="'+i+'"'+(i===S.wd?' selected':'')+'>'+d+'</option>'}).join('')+'</select>'+
  '<label class="note">Notes for Coach (it remembers these)</label><textarea id="sno" rows="3" placeholder="e.g. allergic to shrimp, no gym access">'+esc(S.set.notes||'')+'</textarea>'+
  '<label class="note">Anthropic API key</label><input id="sk" type="password" value="'+esc(S.set.key)+'" placeholder="sk-ant-..."><label class="note">Model</label><input id="sm" value="'+esc(S.set.model)+'">'+
- '<button class="full" onclick="saveSet()">Save</button>'+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+'<p class="note">Your key stays on this phone only. Food photos go straight to Anthropic for the estimate.</p></div>'+
+ '<button class="full" onclick="saveSet()">Save</button>'+(errTxt?'<div class="err">'+esc(errTxt)+'</div>':'')+(okTxt?'<div class="notice">'+esc(okTxt)+'</div>':'')+'<p class="note">Your key stays on this phone only. Food photos go straight to Anthropic for the estimate.</p></div>'+
  '<div class="card"><h2>Backup</h2><button class="sec full" onclick="copyBackup()">Copy my data</button><textarea id="bk" rows="3" placeholder="Paste backup here to restore" style="margin-top:8px"></textarea><button class="sec full" onclick="restoreBackup()">Restore from paste</button><p class="note">Includes your API key, so keep it private. Paste it into Notes.</p></div>'
 }
 
@@ -870,7 +934,7 @@ function draw(){
  if(tab==='coach'){scrollChat()}
  if(scrollPend&&pending&&$('#pend')){if($('#pend').scrollIntoView){$('#pend').scrollIntoView({block:'center'})}scrollPend=false}
 }
-document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;errTxt='';draw();window.scrollTo(0,0)}})
+document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;errTxt='';okTxt='';draw();window.scrollTo(0,0)}})
 draw()
 fetch(location.pathname,{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
  var m=t.match(/var VER=(\d+)/)
@@ -880,3 +944,5 @@ fetch(location.pathname,{cache:'no-store'}).then(function(r){return r.text()}).t
 </script>
 </body>
 </html>
+
+
